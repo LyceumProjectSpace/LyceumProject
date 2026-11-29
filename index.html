@@ -157,13 +157,13 @@
     <div class="logo">Школьный портал ИОП (10–11 классы)</div>
     <span id="dbStatusBadge" class="db-status">Проверка подключения...</span>
   </div>
-  <div class="role-switch">
+  <div class="role-switch hidden" id="roleSwitch">
     <button id="btnRoleStudent" class="active" onclick="switchRole('student')">Кабинет ученика</button>
-    <button id="btnRoleSupervisor" onclick="requestSupervisorAccess()">Панель руководителя</button>
+    <button id="btnRoleSupervisor" class="hidden" onclick="requestSupervisorAccess()">Панель руководителя</button>
   </div>
 </header>
 
-<div class="container">
+<div class="container hidden" id="portalContainer">
   <div class="timer-banner">
     <div class="timer-info">
       <h2 id="stageTitleDisplay">Загрузка этапа...</h2>
@@ -287,7 +287,12 @@
   const SUPABASE_KEY = "sb_publishable_PL39Ag8_300-xsscWk6mJg_qMq3bXhm";
   // ==========================================
 
-  const SUPERVISOR_PASSWORD = "admin";
+  // currentUserRole хранит роль вошедшего пользователя: student, teacher или admin.
+  // null означает, что пользователь ещё не вошёл.
+  let currentUserRole = null;
+
+  // currentUser хранит данные вошедшего пользователя из Supabase.
+  let currentUser = null;
   const statusBadge = document.getElementById("dbStatusBadge");
   let db = null;
   let isCloudConfigured = false;
@@ -316,6 +321,14 @@
 
   async function loadFromCloud() {
     if (isCloudConfigured) {
+      // getSession() проверяет, есть ли у пользователя сохранённая авторизация.
+      // Если сессии нет, не читаем проекты из облачной базы.
+      const { data: sessionData } = await db.auth.getSession();
+      if (!sessionData.session) {
+        projects = [];
+        renderProjects();
+        return;
+      }
       const { data: projData, error: projErr } = await db
         .from("projects")
         .select("*")
@@ -357,6 +370,11 @@
   }
 
   function switchRole(role) {
+    // Только учитель или администратор может открыть панель руководителя.
+    if (role === "supervisor" && !["teacher", "admin"].includes(currentUserRole)) {
+      alert("Панель руководителя доступна только преподавателям.");
+      return;
+    }
     document.getElementById("studentView").classList.toggle("hidden", role !== "student");
     document.getElementById("supervisorView").classList.toggle("hidden", role !== "supervisor");
     document.getElementById("btnRoleStudent").classList.toggle("active", role === "student");
@@ -369,12 +387,8 @@
   }
 
   function requestSupervisorAccess() {
-    const pass = prompt("Введите пароль руководителя (по умолчанию: admin):");
-    if (pass === SUPERVISOR_PASSWORD) {
-      switchRole("supervisor");
-    } else if (pass !== null) {
-      alert("Неверный пароль!");
-    }
+    // Пароль больше не хранится в HTML. Доступ определяется ролью аккаунта.
+    switchRole("supervisor");
   }
 
   async function submitProject(e) {
@@ -597,135 +611,84 @@
   }
 
   setInterval(updateTimerDisplay, 1000);
-  loadFromCloud();
+  updateTimerDisplay();
 </script>
 
-<!-- Авторизация участников -->
+<!-- Авторизация участников: вход по логину, без самостоятельной регистрации -->
 <style>
   #auth-panel {
-    max-width: 430px;
+    max-width: 470px;
     margin: 25px auto;
     padding: 20px;
     border: 1px solid #d5dbea;
     border-radius: 12px;
     background: #fff;
     color: #172033;
-    font-family: Arial, sans-serif;
   }
-
-  #auth-panel h2 {
-    margin-top: 0;
+  #auth-panel h2, #auth-panel h3 { margin-top: 0; }
+  #auth-panel label { display: block; margin: 12px 0 5px; }
+  #auth-panel input, #auth-panel select {
+    width: 100%; box-sizing: border-box; padding: 11px;
+    border: 1px solid #b9c3d6; border-radius: 7px;
   }
-
-  #auth-panel label {
-    display: block;
-    margin: 12px 0 5px;
-  }
-
-  #auth-panel input {
-    width: 100%;
-    box-sizing: border-box;
-    padding: 11px;
-    border: 1px solid #b9c3d6;
-    border-radius: 7px;
-  }
-
   #auth-panel button {
-    padding: 10px 14px;
-    margin: 8px 5px 0 0;
-    border: 0;
-    border-radius: 7px;
-    background: #2457c5;
-    color: white;
-    cursor: pointer;
+    padding: 10px 14px; margin: 8px 5px 0 0; border: 0;
+    border-radius: 7px; background: #2457c5; color: white; cursor: pointer;
   }
-
-  #auth-panel button:disabled {
-    opacity: 0.6;
-    cursor: wait;
-  }
-
-  #auth-panel .auth-form button[type="submit"] {
-    width: 100%;
-    margin-top: 15px;
-  }
-
-  #auth-panel .auth-secondary {
-    background: #e9eef8;
-    color: #172033;
-  }
-
-  #auth-message {
-    overflow-wrap: anywhere;
-    margin-top: 12px;
-  }
-
-  #auth-message.error {
-    color: #b42318;
-  }
-
-  #auth-message.success {
-    color: #18794e;
-  }
-
-  #auth-panel [hidden] {
-    display: none !important;
-  }
+  #auth-panel button:disabled { opacity: 0.6; cursor: wait; }
+  #auth-panel .auth-form button[type="submit"] { width: 100%; margin-top: 15px; }
+  #auth-message { overflow-wrap: anywhere; margin-top: 12px; }
+  #auth-message.error { color: #b42318; }
+  #auth-message.success { color: #18794e; }
+  #auth-panel [hidden] { display: none !important; }
+  #auth-users-list { margin-top: 12px; }
+  .auth-user-row { padding: 9px 0; border-bottom: 1px solid #e2e8f0; overflow-wrap: anywhere; }
 </style>
 
 <section id="auth-panel">
-  <h2>Аккаунт участника</h2>
+  <h2>Вход в проектную платформу</h2>
 
-  <div id="auth-forms">
-    <div>
-      <button type="button" id="auth-login-tab"
-              class="auth-secondary">Вход</button>
-      <button type="button" id="auth-register-tab"
-              class="auth-secondary">Регистрация</button>
-    </div>
+  <!-- Форма входа: ученик вводит только выданные ему логин и пароль. -->
+  <form id="auth-login-form" class="auth-form">
+    <label for="auth-login-username">Логин, выданный преподавателем</label>
+    <input id="auth-login-username" type="text" autocomplete="username"
+           minlength="3" maxlength="30" required>
 
-    <form id="auth-login-form" class="auth-form">
-      <label for="auth-login-email">Электронная почта</label>
-      <input id="auth-login-email"
-             type="email"
-             autocomplete="email"
-             required>
+    <label for="auth-login-password">Пароль</label>
+    <input id="auth-login-password" type="password"
+           autocomplete="current-password" minlength="6" required>
 
-      <label for="auth-login-password">Пароль</label>
-      <input id="auth-login-password"
-             type="password"
-             autocomplete="current-password"
-             minlength="6"
-             required>
+    <button type="submit">Войти</button>
+  </form>
 
-      <button type="submit">Войти</button>
-    </form>
+  <!-- Этот блок появляется только после успешного входа. -->
+  <div id="auth-account" hidden>
+    <p>Вы вошли как:</p>
+    <strong id="auth-user-display"></strong>
+    <p id="auth-user-role"></p>
+    <button type="button" id="auth-logout">Выйти</button>
+  </div>
 
-    <form id="auth-register-form" class="auth-form" hidden>
-      <label for="auth-register-email">Электронная почта</label>
-      <input id="auth-register-email"
-             type="email"
-             autocomplete="email"
-             required>
+  <!-- Панель управления аккаунтами показывается только преподавателю/администратору. -->
+  <div id="auth-teacher-tools" hidden>
+    <hr style="margin: 18px 0; border: 0; border-top: 1px solid #e2e8f0;">
+    <h3>Добавить аккаунт ученика</h3>
+    <form id="auth-create-user-form">
+      <label for="auth-new-display-name">ФИО участника</label>
+      <input id="auth-new-display-name" type="text" maxlength="100" required>
 
-      <label for="auth-register-password">
-        Пароль (не менее 6 символов)
-      </label>
-      <input id="auth-register-password"
-             type="password"
-             autocomplete="new-password"
-             minlength="6"
-             required>
+      <label for="auth-new-username">Логин</label>
+      <input id="auth-new-username" type="text" autocomplete="off"
+             minlength="3" maxlength="30" pattern="[A-Za-z0-9._-]+" required>
+
+      <label for="auth-new-password">Временный пароль (не менее 8 символов)</label>
+      <input id="auth-new-password" type="password" autocomplete="new-password"
+             minlength="8" required>
 
       <button type="submit">Создать аккаунт</button>
     </form>
-  </div>
-
-  <div id="auth-account" hidden>
-    <p>Вы вошли как:</p>
-    <strong id="auth-user-email"></strong>
-    <br>
-    <button type="button" id="auth-logout">Выйти</button>
+    <button type="button" id="auth-refresh-users">Обновить список аккаунтов</button>
+    <div id="auth-users-list"></div>
   </div>
 
   <p id="auth-message" role="status" aria-live="polite"></p>
@@ -733,167 +696,201 @@
 
 <script>
 (() => {
-  "use strict";
+  "use strict"; // Строгий режим JavaScript помогает находить некоторые ошибки.
 
-  // Используем уже созданный клиент Supabase из основного кода сайта.
-  // В основном скрипте он называется db и уже настроен с URL и публичным ключом.
+  // authClient — клиент Supabase, созданный в основном коде сайта в переменной db.
   const authClient = db;
 
-  if (!authClient) {
-    const authMessage = document.getElementById("auth-message");
-    authMessage.textContent =
-      "Supabase не подключён. Проверьте URL и публичный ключ в основном коде сайта.";
-    authMessage.className = "error";
-    return;
-  }
-
-  const formsBox = document.getElementById("auth-forms");
-  const accountBox = document.getElementById("auth-account");
-  const userEmail = document.getElementById("auth-user-email");
-  const message = document.getElementById("auth-message");
-
+  // getElementById находит элемент страницы по его уникальному id.
   const loginForm = document.getElementById("auth-login-form");
-  const registerForm = document.getElementById("auth-register-form");
+  const accountBox = document.getElementById("auth-account");
+  const teacherTools = document.getElementById("auth-teacher-tools");
+  const portalContainer = document.getElementById("portalContainer");
+  const roleSwitch = document.getElementById("roleSwitch");
+  const teacherButton = document.getElementById("btnRoleSupervisor");
+  const message = document.getElementById("auth-message");
+  const usersList = document.getElementById("auth-users-list");
 
-  const loginTab = document.getElementById("auth-login-tab");
-  const registerTab = document.getElementById("auth-register-tab");
+  // Если библиотека или подключение не создались, показываем понятное сообщение.
+  if (!authClient) {
+    message.textContent = "Supabase не подключён. Проверьте URL и публичный ключ.";
+    message.className = "error";
+    return; // return завершает работу этого блока скрипта.
+  }
 
+  // Показывает сообщение под формой. type может быть error или success.
   function showMessage(text, type = "") {
-    message.textContent = text;
-    message.className = type;
+    message.textContent = text; // textContent вставляет обычный текст, не HTML.
+    message.className = type;   // className задаёт CSS-класс для цвета сообщения.
   }
 
-  function showLogin() {
-    loginForm.hidden = false;
-    registerForm.hidden = true;
-    showMessage("");
+  // Превращает логин в служебный адрес для Supabase Auth.
+  // Участник этот адрес не видит и не вводит; он входит по обычному логину.
+  function usernameToInternalEmail(username) {
+    const normalized = username.trim().toLowerCase();
+    return normalized + "@login.school-project.local";
   }
 
-  function showRegister() {
-    loginForm.hidden = true;
-    registerForm.hidden = false;
-    showMessage("");
+  // Проверяет формат логина: латинские буквы, цифры, точка, дефис или подчёркивание.
+  function isValidUsername(username) {
+    return /^[a-zA-Z0-9._-]{3,30}$/.test(username);
   }
 
-  function renderUser(session) {
-    const user = session?.user;
-
-    formsBox.hidden = Boolean(user);
-    accountBox.hidden = !user;
-
-    userEmail.textContent = user?.email || "";
-  }
-
+  // Временно отключает кнопку, чтобы форму нельзя было отправить несколько раз.
   function setFormBusy(form, busy) {
     const button = form.querySelector('button[type="submit"]');
     button.disabled = busy;
   }
 
-  loginTab.addEventListener("click", showLogin);
-  registerTab.addEventListener("click", showRegister);
+  // Отображает состояние аккаунта и открывает портал после входа.
+  function renderUser(session) {
+    const user = session?.user || null; // ?. безопасно обращается к user, если session существует.
+    currentUser = user;
+    currentUserRole = user?.app_metadata?.role || null; // роль хранится в защищённых app_metadata.
 
-  // Регистрация
-  registerForm.addEventListener("submit", async (event) => {
-    event.preventDefault();
+    loginForm.hidden = Boolean(user); // Boolean(user) становится true, если пользователь вошёл.
+    accountBox.hidden = !user;         // !user означает «пользователя нет».
+    portalContainer.classList.toggle("hidden", !user);
+    roleSwitch.classList.toggle("hidden", !user);
 
-    const email = document
-      .getElementById("auth-register-email")
-      .value.trim();
+    const displayName = user?.user_metadata?.display_name || user?.user_metadata?.username || "Участник";
+    document.getElementById("auth-user-display").textContent = displayName;
+    document.getElementById("auth-user-role").textContent =
+      currentUserRole === "admin" ? "Роль: администратор" :
+      currentUserRole === "teacher" ? "Роль: преподаватель" : "Роль: ученик";
 
-    const password = document
-      .getElementById("auth-register-password")
-      .value;
+    const canManage = ["teacher", "admin"].includes(currentUserRole);
+    teacherTools.hidden = !canManage;
+    teacherButton.classList.toggle("hidden", !canManage);
 
-    setFormBusy(registerForm, true);
-    showMessage("");
+    if (user) {
+      switchRole("student"); // После входа открываем обычный кабинет.
+      loadFromCloud();      // Загружаем проекты только после входа.
+      if (canManage) loadUsers();
+    } else {
+      currentUserRole = null;
+      currentUser = null;
+      projects = [];
+      renderProjects();
+      switchRole("student");
+      usersList.textContent = "";
+    }
+  }
 
-    const { data, error } = await authClient.auth.signUp({
-      email,
-      password,
-      options: {
-        emailRedirectTo:
-          "https://spro31956-tech.github.io/school_project/"
-      }
-    });
+  // Вход: логин преобразуется в служебный email и передаётся Supabase Auth.
+  loginForm.addEventListener("submit", async (event) => {
+    event.preventDefault(); // Не даём браузеру перезагрузить страницу при отправке формы.
 
-    setFormBusy(registerForm, false);
+    const username = document.getElementById("auth-login-username").value.trim();
+    const password = document.getElementById("auth-login-password").value;
 
-    if (error) {
-      showMessage("Ошибка регистрации: " + error.message, "error");
+    if (!isValidUsername(username)) {
+      showMessage("Логин: от 3 до 30 символов — латинские буквы, цифры, . _ -", "error");
       return;
     }
-
-    if (data.session) {
-      renderUser(data.session);
-      showMessage("Аккаунт создан. Вы вошли.", "success");
-    } else {
-      showLogin();
-      showMessage(
-        "Аккаунт создан. Проверь почту и подтверди регистрацию.",
-        "success"
-      );
-    }
-  });
-
-  // Вход
-  loginForm.addEventListener("submit", async (event) => {
-    event.preventDefault();
-
-    const email = document
-      .getElementById("auth-login-email")
-      .value.trim();
-
-    const password = document
-      .getElementById("auth-login-password")
-      .value;
 
     setFormBusy(loginForm, true);
     showMessage("");
 
-    const { data, error } =
-      await authClient.auth.signInWithPassword({
-        email,
-        password
-      });
+    // signInWithPassword проверяет логин/пароль в Supabase, а не в коде страницы.
+    const { data, error } = await authClient.auth.signInWithPassword({
+      email: usernameToInternalEmail(username),
+      password: password
+    });
 
     setFormBusy(loginForm, false);
 
     if (error) {
-      showMessage("Ошибка входа: " + error.message, "error");
+      showMessage("Не удалось войти. Проверьте логин и пароль.", "error");
       return;
     }
 
     renderUser(data.session);
-    showMessage("Вы успешно вошли.", "success");
+    showMessage("Вход выполнен.", "success");
   });
 
-  // Выход
-  document
-    .getElementById("auth-logout")
-    .addEventListener("click", async () => {
-      const { error } = await authClient.auth.signOut();
-
-      if (error) {
-        showMessage("Ошибка выхода: " + error.message, "error");
-        return;
-      }
-
-      renderUser(null);
-      showLogin();
-      showMessage("Вы вышли из аккаунта.", "success");
+  // Запрос списка аккаунтов к защищённой Edge Function Supabase.
+  async function loadUsers() {
+    usersList.textContent = "Загрузка аккаунтов...";
+    const { data, error } = await authClient.functions.invoke("manage-users", {
+      body: { action: "list" }
     });
 
-  // Проверка сохранённой сессии после обновления страницы
-  authClient.auth.getSession().then(({ data, error }) => {
     if (error) {
-      showMessage("Не удалось проверить вход: " + error.message, "error");
+      usersList.textContent = "Не удалось загрузить список. Проверьте Edge Function manage-users.";
       return;
     }
 
+    usersList.textContent = "";
+    (data.users || []).forEach((account) => {
+      const row = document.createElement("div");
+      row.className = "auth-user-row";
+      // Создаём текстовые элементы, чтобы данные аккаунта не выполнялись как HTML.
+      row.textContent = `${account.display_name || account.username} — логин: ${account.username} — роль: ${account.role}`;
+      usersList.appendChild(row);
+    });
+  }
+
+  // Создание аккаунта преподавателем. Самостоятельной регистрации на сайте нет.
+  document.getElementById("auth-create-user-form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const displayName = document.getElementById("auth-new-display-name").value.trim();
+    const username = document.getElementById("auth-new-username").value.trim().toLowerCase();
+    const password = document.getElementById("auth-new-password").value;
+
+    if (!isValidUsername(username)) {
+      showMessage("Логин должен содержать 3–30 символов: латинские буквы, цифры, . _ -", "error");
+      return;
+    }
+    if (password.length < 8) {
+      showMessage("Временный пароль должен быть не короче 8 символов.", "error");
+      return;
+    }
+
+    setFormBusy(form, true);
+    showMessage("");
+
+    // Edge Function проверяет роль преподавателя и создаёт аккаунт через Admin API.
+    const { data, error } = await authClient.functions.invoke("manage-users", {
+      body: { action: "create", username, password, display_name: displayName, role: "student" }
+    });
+
+    setFormBusy(form, false);
+
+    if (error || data?.error) {
+      showMessage(data?.error || "Не удалось создать аккаунт. Проверьте настройки функции.", "error");
+      return;
+    }
+
+    form.reset();
+    showMessage(`Аккаунт создан. Логин: ${username}. Передайте ученику логин и пароль.`, "success");
+    await loadUsers();
+  });
+
+  document.getElementById("auth-refresh-users").addEventListener("click", loadUsers);
+
+  // Выход из аккаунта завершает Supabase-сессию.
+  document.getElementById("auth-logout").addEventListener("click", async () => {
+    const { error } = await authClient.auth.signOut();
+    if (error) {
+      showMessage("Не удалось выйти: " + error.message, "error");
+      return;
+    }
+    renderUser(null);
+    showMessage("Вы вышли из аккаунта.", "success");
+  });
+
+  // Проверяем сохранённую сессию при открытии или обновлении сайта.
+  authClient.auth.getSession().then(({ data, error }) => {
+    if (error) {
+      showMessage("Не удалось проверить сессию. Попробуйте войти снова.", "error");
+      return;
+    }
     renderUser(data.session);
   });
 
-  // Обновление интерфейса при изменении авторизации
+  // Если вход/выход изменился в другой вкладке, обновляем интерфейс.
   authClient.auth.onAuthStateChange((_event, session) => {
     renderUser(session);
   });

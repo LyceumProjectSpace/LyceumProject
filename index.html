@@ -599,7 +599,7 @@
   setInterval(updateTimerDisplay, 1000);
   loadFromCloud();
 </script>
-</body>
+
 <!-- Авторизация участников -->
 <style>
   #auth-panel {
@@ -731,21 +731,21 @@
   <p id="auth-message" role="status" aria-live="polite"></p>
 </section>
 
-<!-- Если Supabase JS уже подключён на странице, эту строку не добавляй повторно -->
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
 <script>
 (() => {
   "use strict";
 
-  // ВСТАВЬ СВОИ ДАННЫЕ ИЗ SUPABASE
-  const SUPABASE_URL = "https://xlehrnvzkolwutguqsxk.supabase.co;"
-const SUPABASE_KEY = "sb_publishable_PL39Ag8_300-xsscWk6mJg_qMq3bXhm;"
+  // Используем уже созданный клиент Supabase из основного кода сайта.
+  // В основном скрипте он называется db и уже настроен с URL и публичным ключом.
+  const authClient = db;
 
-const authClient = window.supabase.createClient(
-  SUPABASE_URL,
-  SUPABASE_KEY
-);
+  if (!authClient) {
+    const authMessage = document.getElementById("auth-message");
+    authMessage.textContent =
+      "Supabase не подключён. Проверьте URL и публичный ключ в основном коде сайта.";
+    authMessage.className = "error";
+    return;
+  }
 
   const formsBox = document.getElementById("auth-forms");
   const accountBox = document.getElementById("auth-account");
@@ -827,11 +827,11 @@ const authClient = window.supabase.createClient(
       renderUser(data.session);
       showMessage("Аккаунт создан. Вы вошли.", "success");
     } else {
+      showLogin();
       showMessage(
         "Аккаунт создан. Проверь почту и подтверди регистрацию.",
         "success"
       );
-      showLogin();
     }
   });
 
@@ -899,4 +899,5 @@ const authClient = window.supabase.createClient(
   });
 })();
 </script>
+</body>
 </html>

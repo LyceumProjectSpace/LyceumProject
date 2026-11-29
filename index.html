@@ -600,4 +600,303 @@
   loadFromCloud();
 </script>
 </body>
+<!-- Авторизация участников -->
+<style>
+  #auth-panel {
+    max-width: 430px;
+    margin: 25px auto;
+    padding: 20px;
+    border: 1px solid #d5dbea;
+    border-radius: 12px;
+    background: #fff;
+    color: #172033;
+    font-family: Arial, sans-serif;
+  }
+
+  #auth-panel h2 {
+    margin-top: 0;
+  }
+
+  #auth-panel label {
+    display: block;
+    margin: 12px 0 5px;
+  }
+
+  #auth-panel input {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 11px;
+    border: 1px solid #b9c3d6;
+    border-radius: 7px;
+  }
+
+  #auth-panel button {
+    padding: 10px 14px;
+    margin: 8px 5px 0 0;
+    border: 0;
+    border-radius: 7px;
+    background: #2457c5;
+    color: white;
+    cursor: pointer;
+  }
+
+  #auth-panel button:disabled {
+    opacity: 0.6;
+    cursor: wait;
+  }
+
+  #auth-panel .auth-form button[type="submit"] {
+    width: 100%;
+    margin-top: 15px;
+  }
+
+  #auth-panel .auth-secondary {
+    background: #e9eef8;
+    color: #172033;
+  }
+
+  #auth-message {
+    overflow-wrap: anywhere;
+    margin-top: 12px;
+  }
+
+  #auth-message.error {
+    color: #b42318;
+  }
+
+  #auth-message.success {
+    color: #18794e;
+  }
+
+  #auth-panel [hidden] {
+    display: none !important;
+  }
+</style>
+
+<section id="auth-panel">
+  <h2>Аккаунт участника</h2>
+
+  <div id="auth-forms">
+    <div>
+      <button type="button" id="auth-login-tab"
+              class="auth-secondary">Вход</button>
+      <button type="button" id="auth-register-tab"
+              class="auth-secondary">Регистрация</button>
+    </div>
+
+    <form id="auth-login-form" class="auth-form">
+      <label for="auth-login-email">Электронная почта</label>
+      <input id="auth-login-email"
+             type="email"
+             autocomplete="email"
+             required>
+
+      <label for="auth-login-password">Пароль</label>
+      <input id="auth-login-password"
+             type="password"
+             autocomplete="current-password"
+             minlength="6"
+             required>
+
+      <button type="submit">Войти</button>
+    </form>
+
+    <form id="auth-register-form" class="auth-form" hidden>
+      <label for="auth-register-email">Электронная почта</label>
+      <input id="auth-register-email"
+             type="email"
+             autocomplete="email"
+             required>
+
+      <label for="auth-register-password">
+        Пароль (не менее 6 символов)
+      </label>
+      <input id="auth-register-password"
+             type="password"
+             autocomplete="new-password"
+             minlength="6"
+             required>
+
+      <button type="submit">Создать аккаунт</button>
+    </form>
+  </div>
+
+  <div id="auth-account" hidden>
+    <p>Вы вошли как:</p>
+    <strong id="auth-user-email"></strong>
+    <br>
+    <button type="button" id="auth-logout">Выйти</button>
+  </div>
+
+  <p id="auth-message" role="status" aria-live="polite"></p>
+</section>
+
+<!-- Если Supabase JS уже подключён на странице, эту строку не добавляй повторно -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script>
+(() => {
+  "use strict";
+
+  // ВСТАВЬ СВОИ ДАННЫЕ ИЗ SUPABASE
+  const SUPABASE_URL = https://xlehrnvzkolwutguqsxk.supabase.co;
+const SUPABASE_KEY = sb_publishable_PL39Ag8_300-xsscWk6mJg_qMq3bXhm;
+
+const authClient = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+
+  const formsBox = document.getElementById("auth-forms");
+  const accountBox = document.getElementById("auth-account");
+  const userEmail = document.getElementById("auth-user-email");
+  const message = document.getElementById("auth-message");
+
+  const loginForm = document.getElementById("auth-login-form");
+  const registerForm = document.getElementById("auth-register-form");
+
+  const loginTab = document.getElementById("auth-login-tab");
+  const registerTab = document.getElementById("auth-register-tab");
+
+  function showMessage(text, type = "") {
+    message.textContent = text;
+    message.className = type;
+  }
+
+  function showLogin() {
+    loginForm.hidden = false;
+    registerForm.hidden = true;
+    showMessage("");
+  }
+
+  function showRegister() {
+    loginForm.hidden = true;
+    registerForm.hidden = false;
+    showMessage("");
+  }
+
+  function renderUser(session) {
+    const user = session?.user;
+
+    formsBox.hidden = Boolean(user);
+    accountBox.hidden = !user;
+
+    userEmail.textContent = user?.email || "";
+  }
+
+  function setFormBusy(form, busy) {
+    const button = form.querySelector('button[type="submit"]');
+    button.disabled = busy;
+  }
+
+  loginTab.addEventListener("click", showLogin);
+  registerTab.addEventListener("click", showRegister);
+
+  // Регистрация
+  registerForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+
+    const email = document
+      .getElementById("auth-register-email")
+      .value.trim();
+
+    const password = document
+      .getElementById("auth-register-password")
+      .value;
+
+    setFormBusy(registerForm, true);
+    showMessage("");
+
+    const { data, error } = await authClient.auth.signUp({
+      email,
+      password,
+      options: {
+        emailRedirectTo:
+          "https://spro31956-tech.github.io/school_project/"
+      }
+    });
+
+    setFormBusy(registerForm, false);
+
+    if (error) {
+      showMessage("Ошибка регистрации: " + error.message, "error");
+      return;
+    }
+
+    if (data.session) {
+      renderUser(data.session);
+      showMessage("Аккаунт создан. Вы вошли.", "success");
+    } else {
+      showMessage(
+        "Аккаунт создан. Проверь почту и подтверди регистрацию.",
+        "success"
+      );
+      showLogin();
+    }
+  });
+
+  // Вход
+  loginForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+
+    const email = document
+      .getElementById("auth-login-email")
+      .value.trim();
+
+    const password = document
+      .getElementById("auth-login-password")
+      .value;
+
+    setFormBusy(loginForm, true);
+    showMessage("");
+
+    const { data, error } =
+      await authClient.auth.signInWithPassword({
+        email,
+        password
+      });
+
+    setFormBusy(loginForm, false);
+
+    if (error) {
+      showMessage("Ошибка входа: " + error.message, "error");
+      return;
+    }
+
+    renderUser(data.session);
+    showMessage("Вы успешно вошли.", "success");
+  });
+
+  // Выход
+  document
+    .getElementById("auth-logout")
+    .addEventListener("click", async () => {
+      const { error } = await authClient.auth.signOut();
+
+      if (error) {
+        showMessage("Ошибка выхода: " + error.message, "error");
+        return;
+      }
+
+      renderUser(null);
+      showLogin();
+      showMessage("Вы вышли из аккаунта.", "success");
+    });
+
+  // Проверка сохранённой сессии после обновления страницы
+  authClient.auth.getSession().then(({ data, error }) => {
+    if (error) {
+      showMessage("Не удалось проверить вход: " + error.message, "error");
+      return;
+    }
+
+    renderUser(data.session);
+  });
+
+  // Обновление интерфейса при изменении авторизации
+  authClient.auth.onAuthStateChange((_event, session) => {
+    renderUser(session);
+  });
+})();
+</script>
 </html>

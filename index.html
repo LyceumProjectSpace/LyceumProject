@@ -3,17 +3,17 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Школьный портал проектов (10–11 классы)</title>
+  <title>Школьный портал проектов</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
-      --primary: #2563eb;
-      --primary-hover: #1d4ed8;
-      --bg: #f1f5f9;
+      --primary: #168fe5;
+      --primary-hover: #1178c7;
+      --bg: #f3f9fe;
       --card: #ffffff;
-      --text: #0f172a;
+      --text: #17324d;
       --muted: #64748b;
-      --border: #e2e8f0;
+      --border: #d9eaf7;
       --success: #16a34a;
       --warning: #d97706;
       --danger: #dc2626;
@@ -36,7 +36,9 @@
       z-index: 100;
     }
     .logo-wrap { display: flex; align-items: center; gap: 0.8rem; flex-wrap: wrap; }
-    .logo { font-size: 1.25rem; font-weight: 700; color: var(--primary); }
+    .logo { display: flex; align-items: center; gap: 0.7rem; font-size: 1.25rem; font-weight: 700; color: var(--primary); }
+    .logo-icon { width: 42px; height: 42px; object-fit: contain; border-radius: 50%; flex: 0 0 auto; }
+    @media (max-width: 600px) { header { padding: 0.8rem 1rem; } .logo { font-size: 1rem; } .logo-icon { width: 36px; height: 36px; } }
     .db-status { font-size: 0.78rem; padding: 0.25rem 0.6rem; border-radius: 999px; font-weight: 600; background: #e2e8f0; color: #334155; }
     .db-status.online { background: #dcfce7; color: #166534; }
     .role-switch { display: flex; gap: 0.5rem; }
@@ -64,7 +66,7 @@
     .container { max-width: 1100px; margin: 2rem auto; padding: 0 1rem; }
 
     .timer-banner {
-      background: linear-gradient(135deg, #1e3a8a, #2563eb);
+      background: linear-gradient(135deg, #1769aa, #168fe5);
       color: white;
       padding: 1.5rem 2rem;
       border-radius: 14px;
@@ -74,7 +76,7 @@
       align-items: center;
       flex-wrap: wrap;
       gap: 1.5rem;
-      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.2);
+      box-shadow: 0 4px 14px rgba(22, 143, 229, 0.18);
     }
     .timer-info h2 { font-size: 1.2rem; margin-bottom: 0.3rem; }
     .timer-info p { opacity: 0.9; font-size: 0.95rem; }
@@ -122,7 +124,7 @@
       border-radius: 10px;
       padding: 1.2rem;
       margin-bottom: 1rem;
-      background: #fafafa;
+      background: #f8fcff;
     }
     .project-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; margin-bottom: 0.6rem; }
     .badge {
@@ -154,7 +156,7 @@
 
 <header>
   <div class="logo-wrap">
-    <div class="logo">Школьный портал ИОП (10–11 классы)</div>
+    <div class="logo"><img class="logo-icon" src="data:image/png;base64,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" alt="Логотип"><span>Школьный портал проектов</span></div>
     <span id="dbStatusBadge" class="db-status">Проверка подключения...</span>
   </div>
   <div class="role-switch hidden" id="roleSwitch">
@@ -162,6 +164,93 @@
     <button id="btnRoleSupervisor" class="hidden" onclick="requestSupervisorAccess()">Панель руководителя</button>
   </div>
 </header>
+
+<style>
+  #auth-panel {
+    max-width: 1100px;
+    margin: 18px auto 0;
+    padding: 18px 22px;
+    border: 1px solid #d9eaf7;
+    border-radius: 14px;
+    background: #fff;
+    color: #17324d;
+    box-shadow: 0 3px 12px rgba(30, 95, 145, 0.07);
+  }
+  #auth-panel h2 { color: #1769aa; font-size: 1.2rem; margin-bottom: 8px; }
+  #auth-panel.is-authenticated { padding: 12px 18px; }
+  #auth-panel.is-authenticated #auth-account { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  #auth-panel.is-authenticated #auth-account p { margin: 0; }
+  #auth-panel.is-authenticated #auth-teacher-tools { margin-top: 12px; }
+  @media (max-width: 600px) { #auth-panel { margin: 12px 12px 0; padding: 16px; } }
+  #auth-panel h2, #auth-panel h3 { margin-top: 0; }
+  #auth-panel label { display: block; margin: 12px 0 5px; }
+  #auth-panel input, #auth-panel select {
+    width: 100%; box-sizing: border-box; padding: 11px;
+    border: 1px solid #c9deee; border-radius: 7px;
+  }
+  #auth-panel button {
+    padding: 10px 14px; margin: 8px 5px 0 0; border: 0;
+    border-radius: 7px; background: #168fe5; color: white; cursor: pointer;
+  }
+  #auth-panel button:disabled { opacity: 0.6; cursor: wait; }
+  #auth-panel .auth-form button[type="submit"] { width: 100%; margin-top: 15px; }
+  #auth-message { overflow-wrap: anywhere; margin-top: 12px; }
+  #auth-message.error { color: #b42318; }
+  #auth-message.success { color: #18794e; }
+  #auth-panel [hidden] { display: none !important; }
+  #auth-users-list { margin-top: 12px; }
+  .auth-user-row { padding: 9px 0; border-bottom: 1px solid #e2e8f0; overflow-wrap: anywhere; }
+</style>
+
+<section id="auth-panel">
+  <h2>Вход в проектную платформу</h2>
+
+  <!-- Форма входа: ученик вводит только выданные ему логин и пароль. -->
+  <form id="auth-login-form" class="auth-form">
+    <label for="auth-login-username">Логин, выданный преподавателем</label>
+    <input id="auth-login-username" type="text" autocomplete="username"
+           minlength="3" maxlength="30" required>
+
+    <label for="auth-login-password">Пароль</label>
+    <input id="auth-login-password" type="password"
+           autocomplete="current-password" minlength="6" required>
+
+    <button type="submit">Войти</button>
+  </form>
+
+  <!-- Этот блок появляется только после успешного входа. -->
+  <div id="auth-account" hidden>
+    <p>Вы вошли как:</p>
+    <strong id="auth-user-display"></strong>
+    <p id="auth-user-role"></p>
+    <button type="button" id="auth-logout">Выйти</button>
+  </div>
+
+  <!-- Панель управления аккаунтами показывается только преподавателю/администратору. -->
+  <div id="auth-teacher-tools" hidden>
+    <hr style="margin: 18px 0; border: 0; border-top: 1px solid #e2e8f0;">
+    <h3>Добавить аккаунт ученика</h3>
+    <form id="auth-create-user-form">
+      <label for="auth-new-display-name">ФИО участника</label>
+      <input id="auth-new-display-name" type="text" maxlength="100" required>
+
+      <label for="auth-new-username">Логин</label>
+      <input id="auth-new-username" type="text" autocomplete="off"
+             minlength="3" maxlength="30" pattern="[A-Za-z0-9._-]+" required>
+
+      <label for="auth-new-password">Временный пароль (не менее 8 символов)</label>
+      <input id="auth-new-password" type="password" autocomplete="new-password"
+             minlength="8" required>
+
+      <button type="submit">Создать аккаунт</button>
+    </form>
+    <button type="button" id="auth-refresh-users">Обновить список аккаунтов</button>
+    <div id="auth-users-list"></div>
+  </div>
+
+  <p id="auth-message" role="status" aria-live="polite"></p>
+</section>
+
 
 <div class="container hidden" id="portalContainer">
   <div class="timer-banner">
@@ -615,85 +704,6 @@
 </script>
 
 <!-- Авторизация участников: вход по логину, без самостоятельной регистрации -->
-<style>
-  #auth-panel {
-    max-width: 470px;
-    margin: 25px auto;
-    padding: 20px;
-    border: 1px solid #d5dbea;
-    border-radius: 12px;
-    background: #fff;
-    color: #172033;
-  }
-  #auth-panel h2, #auth-panel h3 { margin-top: 0; }
-  #auth-panel label { display: block; margin: 12px 0 5px; }
-  #auth-panel input, #auth-panel select {
-    width: 100%; box-sizing: border-box; padding: 11px;
-    border: 1px solid #b9c3d6; border-radius: 7px;
-  }
-  #auth-panel button {
-    padding: 10px 14px; margin: 8px 5px 0 0; border: 0;
-    border-radius: 7px; background: #2457c5; color: white; cursor: pointer;
-  }
-  #auth-panel button:disabled { opacity: 0.6; cursor: wait; }
-  #auth-panel .auth-form button[type="submit"] { width: 100%; margin-top: 15px; }
-  #auth-message { overflow-wrap: anywhere; margin-top: 12px; }
-  #auth-message.error { color: #b42318; }
-  #auth-message.success { color: #18794e; }
-  #auth-panel [hidden] { display: none !important; }
-  #auth-users-list { margin-top: 12px; }
-  .auth-user-row { padding: 9px 0; border-bottom: 1px solid #e2e8f0; overflow-wrap: anywhere; }
-</style>
-
-<section id="auth-panel">
-  <h2>Вход в проектную платформу</h2>
-
-  <!-- Форма входа: ученик вводит только выданные ему логин и пароль. -->
-  <form id="auth-login-form" class="auth-form">
-    <label for="auth-login-username">Логин, выданный преподавателем</label>
-    <input id="auth-login-username" type="text" autocomplete="username"
-           minlength="3" maxlength="30" required>
-
-    <label for="auth-login-password">Пароль</label>
-    <input id="auth-login-password" type="password"
-           autocomplete="current-password" minlength="6" required>
-
-    <button type="submit">Войти</button>
-  </form>
-
-  <!-- Этот блок появляется только после успешного входа. -->
-  <div id="auth-account" hidden>
-    <p>Вы вошли как:</p>
-    <strong id="auth-user-display"></strong>
-    <p id="auth-user-role"></p>
-    <button type="button" id="auth-logout">Выйти</button>
-  </div>
-
-  <!-- Панель управления аккаунтами показывается только преподавателю/администратору. -->
-  <div id="auth-teacher-tools" hidden>
-    <hr style="margin: 18px 0; border: 0; border-top: 1px solid #e2e8f0;">
-    <h3>Добавить аккаунт ученика</h3>
-    <form id="auth-create-user-form">
-      <label for="auth-new-display-name">ФИО участника</label>
-      <input id="auth-new-display-name" type="text" maxlength="100" required>
-
-      <label for="auth-new-username">Логин</label>
-      <input id="auth-new-username" type="text" autocomplete="off"
-             minlength="3" maxlength="30" pattern="[A-Za-z0-9._-]+" required>
-
-      <label for="auth-new-password">Временный пароль (не менее 8 символов)</label>
-      <input id="auth-new-password" type="password" autocomplete="new-password"
-             minlength="8" required>
-
-      <button type="submit">Создать аккаунт</button>
-    </form>
-    <button type="button" id="auth-refresh-users">Обновить список аккаунтов</button>
-    <div id="auth-users-list"></div>
-  </div>
-
-  <p id="auth-message" role="status" aria-live="polite"></p>
-</section>
-
 <script>
 (() => {
   "use strict"; // Строгий режим JavaScript помогает находить некоторые ошибки.
@@ -747,6 +757,7 @@
     const user = session?.user || null; // ?. безопасно обращается к user, если session существует.
     currentUser = user;
     currentUserRole = user?.app_metadata?.role || null; // роль хранится в защищённых app_metadata.
+    document.getElementById("auth-panel").classList.toggle("is-authenticated", Boolean(user));
 
     loginForm.hidden = Boolean(user); // Boolean(user) становится true, если пользователь вошёл.
     accountBox.hidden = !user;         // !user означает «пользователя нет».

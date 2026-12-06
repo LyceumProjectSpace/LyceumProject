@@ -1,0 +1,911 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Школьный портал проектов</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --primary: #168fe5;
+      --primary-hover: #1178c7;
+      --bg: #f3f9fe;
+      --card: #ffffff;
+      --text: #17324d;
+      --muted: #64748b;
+      --border: #d9eaf7;
+      --success: #16a34a;
+      --warning: #d97706;
+      --danger: #dc2626;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); line-height: 1.5; }
+
+    header {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 1rem 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 1rem;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .logo-wrap { display: flex; align-items: center; gap: 0.8rem; flex-wrap: wrap; }
+    .logo { display: flex; align-items: center; gap: 0.7rem; font-size: 1.25rem; font-weight: 700; color: var(--primary); }
+    .logo-icon { width: 42px; height: 42px; object-fit: contain; border-radius: 50%; flex: 0 0 auto; }
+    @media (max-width: 600px) { header { padding: 0.8rem 1rem; } .logo { font-size: 1rem; } .logo-icon { width: 36px; height: 36px; } }
+    .db-status { font-size: 0.78rem; padding: 0.25rem 0.6rem; border-radius: 999px; font-weight: 600; background: #e2e8f0; color: #334155; }
+    .db-status.online { background: #dcfce7; color: #166534; }
+    .role-switch { display: flex; gap: 0.5rem; }
+
+    button {
+      padding: 0.6rem 1.1rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.2s;
+      font-size: 0.9rem;
+    }
+    button:hover { background: #f8fafc; }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    button.active, button.btn-primary { background: var(--primary); color: white; border-color: var(--primary); }
+    button.btn-primary:hover { background: var(--primary-hover); }
+    button.btn-success { background: var(--success); color: white; border-color: var(--success); }
+    button.btn-warning { background: var(--warning); color: white; border-color: var(--warning); }
+    button.btn-danger { background: var(--danger); color: white; border-color: var(--danger); }
+    button.btn-sm { padding: 0.35rem 0.7rem; font-size: 0.8rem; }
+
+    .container { max-width: 1100px; margin: 2rem auto; padding: 0 1rem; }
+
+    .timer-banner {
+      background: linear-gradient(135deg, #1769aa, #168fe5);
+      color: white;
+      padding: 1.5rem 2rem;
+      border-radius: 14px;
+      margin-bottom: 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 1.5rem;
+      box-shadow: 0 4px 14px rgba(22, 143, 229, 0.18);
+    }
+    .timer-info h2 { font-size: 1.2rem; margin-bottom: 0.3rem; }
+    .timer-info p { opacity: 0.9; font-size: 0.95rem; }
+    .timer-boxes { display: flex; gap: 0.8rem; }
+    .t-box {
+      background: rgba(255, 255, 255, 0.15);
+      backdrop-filter: blur(4px);
+      padding: 0.7rem 1rem;
+      border-radius: 10px;
+      text-align: center;
+      min-width: 70px;
+    }
+    .t-box span { display: block; font-size: 1.6rem; font-weight: 800; line-height: 1.1; }
+    .t-box small { font-size: 0.75rem; text-transform: uppercase; opacity: 0.85; }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1.4fr; gap: 2rem; }
+    @media (max-width: 850px) { .grid-2 { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 1.5rem;
+      border: 1px solid var(--border);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    .card h3 { margin-bottom: 1.2rem; font-size: 1.15rem; border-bottom: 1px solid var(--border); padding-bottom: 0.7rem; }
+
+    .form-group { margin-bottom: 1rem; }
+    label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 0.35rem; color: var(--text); }
+    input, select, textarea {
+      width: 100%;
+      padding: 0.65rem 0.85rem;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.95rem;
+      background: #fff;
+    }
+    textarea { resize: vertical; min-height: 85px; }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--primary); }
+
+    .filters { display: flex; gap: 0.6rem; margin-bottom: 1rem; flex-wrap: wrap; justify-content: space-between; align-items: center; }
+    .filter-btns { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+    .project-item {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.2rem;
+      margin-bottom: 1rem;
+      background: #f8fcff;
+    }
+    .project-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; margin-bottom: 0.6rem; }
+    .badge {
+      padding: 0.25rem 0.65rem;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .badge-pending { background: #fef3c7; color: #92400e; }
+    .badge-approved { background: #dcfce7; color: #166534; }
+    .badge-rework { background: #fee2e2; color: #991b1b; }
+
+    .project-meta { font-size: 0.85rem; color: var(--muted); margin-bottom: 0.6rem; }
+    .project-details { font-size: 0.92rem; background: #fff; padding: 0.8rem; border-radius: 8px; border: 1px solid var(--border); margin-bottom: 0.8rem; }
+    .project-details p { margin-bottom: 0.4rem; }
+    .admin-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.8rem; }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.5);
+      display: none; justify-content: center; align-items: center; z-index: 200; padding: 1rem;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal { background: white; border-radius: 12px; max-width: 600px; width: 100%; padding: 1.5rem; max-height: 90vh; overflow-y: auto; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo-wrap">
+    <div class="logo"><img class="logo-icon" src="data:image/png;base64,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" alt="Логотип"><span>Школьный портал проектов</span></div>
+    <span id="dbStatusBadge" class="db-status">Проверка подключения...</span>
+  </div>
+  <div class="role-switch hidden" id="roleSwitch">
+    <button id="btnRoleStudent" class="active" onclick="switchRole('student')">Кабинет ученика</button>
+    <button id="btnRoleSupervisor" class="hidden" onclick="requestSupervisorAccess()">Панель руководителя</button>
+  </div>
+</header>
+
+<style>
+  #auth-panel {
+    max-width: 1100px;
+    margin: 18px auto 0;
+    padding: 18px 22px;
+    border: 1px solid #d9eaf7;
+    border-radius: 14px;
+    background: #fff;
+    color: #17324d;
+    box-shadow: 0 3px 12px rgba(30, 95, 145, 0.07);
+  }
+  #auth-panel h2 { color: #1769aa; font-size: 1.2rem; margin-bottom: 8px; }
+  #auth-panel.is-authenticated { padding: 12px 18px; }
+  #auth-panel.is-authenticated #auth-account { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  #auth-panel.is-authenticated #auth-account p { margin: 0; }
+  #auth-panel.is-authenticated #auth-teacher-tools { margin-top: 12px; }
+  @media (max-width: 600px) { #auth-panel { margin: 12px 12px 0; padding: 16px; } }
+  #auth-panel h2, #auth-panel h3 { margin-top: 0; }
+  #auth-panel label { display: block; margin: 12px 0 5px; }
+  #auth-panel input, #auth-panel select {
+    width: 100%; box-sizing: border-box; padding: 11px;
+    border: 1px solid #c9deee; border-radius: 7px;
+  }
+  #auth-panel button {
+    padding: 10px 14px; margin: 8px 5px 0 0; border: 0;
+    border-radius: 7px; background: #168fe5; color: white; cursor: pointer;
+  }
+  #auth-panel button:disabled { opacity: 0.6; cursor: wait; }
+  #auth-panel .auth-form button[type="submit"] { width: 100%; margin-top: 15px; }
+  #auth-message { overflow-wrap: anywhere; margin-top: 12px; }
+  #auth-message.error { color: #b42318; }
+  #auth-message.success { color: #18794e; }
+  #auth-panel [hidden] { display: none !important; }
+  #auth-users-list { margin-top: 12px; }
+  .auth-user-row { padding: 9px 0; border-bottom: 1px solid #e2e8f0; overflow-wrap: anywhere; }
+</style>
+
+<section id="auth-panel">
+  <h2>Вход в проектную платформу</h2>
+
+  <!-- Форма входа: ученик вводит только выданные ему логин и пароль. -->
+  <form id="auth-login-form" class="auth-form">
+    <label for="auth-login-username">Логин, выданный преподавателем</label>
+    <input id="auth-login-username" type="text" autocomplete="username"
+           minlength="3" maxlength="30" required>
+
+    <label for="auth-login-password">Пароль</label>
+    <input id="auth-login-password" type="password"
+           autocomplete="current-password" minlength="6" required>
+
+    <button type="submit">Войти</button>
+  </form>
+
+  <!-- Этот блок появляется только после успешного входа. -->
+  <div id="auth-account" hidden>
+    <p>Вы вошли как:</p>
+    <strong id="auth-user-display"></strong>
+    <p id="auth-user-role"></p>
+    <button type="button" id="auth-logout">Выйти</button>
+  </div>
+
+  <!-- Панель управления аккаунтами показывается только преподавателю/администратору. -->
+  <div id="auth-teacher-tools" hidden>
+    <hr style="margin: 18px 0; border: 0; border-top: 1px solid #e2e8f0;">
+    <h3>Добавить аккаунт ученика</h3>
+    <form id="auth-create-user-form">
+      <label for="auth-new-display-name">ФИО участника</label>
+      <input id="auth-new-display-name" type="text" maxlength="100" required>
+
+      <label for="auth-new-username">Логин</label>
+      <input id="auth-new-username" type="text" autocomplete="off"
+             minlength="3" maxlength="30" pattern="[A-Za-z0-9._-]+" required>
+
+      <label for="auth-new-password">Временный пароль (не менее 8 символов)</label>
+      <input id="auth-new-password" type="password" autocomplete="new-password"
+             minlength="8" required>
+
+      <button type="submit">Создать аккаунт</button>
+    </form>
+    <button type="button" id="auth-refresh-users">Обновить список аккаунтов</button>
+    <div id="auth-users-list"></div>
+  </div>
+
+  <p id="auth-message" role="status" aria-live="polite"></p>
+</section>
+
+
+<div class="container hidden" id="portalContainer">
+  <div class="timer-banner">
+    <div class="timer-info">
+      <h2 id="stageTitleDisplay">Загрузка этапа...</h2>
+      <p id="stageDeadlineText">До окончания приёма работ осталось:</p>
+    </div>
+    <div class="timer-boxes">
+      <div class="t-box"><span id="tDays">00</span><small>дней</small></div>
+      <div class="t-box"><span id="tHours">00</span><small>часов</small></div>
+      <div class="t-box"><span id="tMinutes">00</span><small>минут</small></div>
+      <div class="t-box"><span id="tSeconds">00</span><small>секунд</small></div>
+    </div>
+  </div>
+
+  <div id="studentView" class="grid-2">
+    <div class="card">
+      <h3>Подать паспорт и продукт проекта</h3>
+      <form id="projectForm" onsubmit="submitProject(event)">
+        <div class="form-group">
+          <label>ФИО ученика</label>
+          <input type="text" id="studentName" placeholder=" " required>
+        </div>
+        <div class="form-group">
+          <label>Класс</label>
+          <select id="studentClass" required>
+            <option value="10А">10А</option>
+            <option value="10Б">10Б</option>
+            <option value="10В" selected>10В</option>
+            <option value="11А">11А</option>
+            <option value="11Б">11Б</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Руководитель проекта (ФИО)</label>
+          <input type="text" id="supervisorName" placeholder=" " required>
+        </div>
+        <div class="form-group">
+          <label>Тема проекта</label>
+          <input type="text" id="projectTopic" placeholder="Формулировка темы проекта" required>
+        </div>
+        <div class="form-group">
+          <label>Цель и задачи (краткий паспорт проекта)</label>
+          <textarea id="projectPassport" placeholder="Опишите цель, задачи, объект и предмет исследования..." required></textarea>
+        </div>
+        <div class="form-group">
+          <label>Продукт проекта (описание и ссылка на файл/сайт)</label>
+          <textarea id="projectProduct" placeholder="Что является продуктом и ссылка на Яндекс.Диск / GitHub / сайт"></textarea>
+        </div>
+        <button type="submit" id="submitBtn" class="btn-primary" style="width: 100%;">Отправить на проверку руководителю</button>
+      </form>
+    </div>
+
+    <div class="card">
+      <h3>Реестр отправленных проектов</h3>
+      <div class="filters">
+        <div class="filter-btns">
+          <button class="btn-sm active" onclick="filterProjects('all', this)">Все</button>
+          <button class="btn-sm" onclick="filterProjects('10', this)">10 классы</button>
+          <button class="btn-sm" onclick="filterProjects('11', this)">11 классы</button>
+          <button class="btn-sm" onclick="filterProjects('approved', this)">Одобренные</button>
+        </div>
+        <button class="btn-sm" onclick="loadFromCloud()">↻ Обновить</button>
+      </div>
+      <div id="studentProjectsList"><p style="color: var(--muted);">Загрузка списка проектов...</p></div>
+    </div>
+  </div>
+
+  <div id="supervisorView" class="hidden">
+    <div class="card" style="margin-bottom: 2rem;">
+      <h3>Настройка таймера и текущего этапа (для руководителя)</h3>
+      <div style="display: grid; grid-template-columns: 2fr 1fr auto; gap: 1rem; align-items: end;">
+        <div class="form-group" style="margin:0;">
+          <label>Название текущего этапа</label>
+          <input type="text" id="editStageTitle">
+        </div>
+        <div class="form-group" style="margin:0;">
+          <label>Дата и время дедлайна</label>
+          <input type="datetime-local" id="editStageDeadline">
+        </div>
+        <button class="btn-primary" onclick="saveTimerSettings()">Обновить таймер</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Проверка и редактирование проектов учеников 10–11 классов</h3>
+      <div id="supervisorProjectsList"></div>
+    </div>
+  </div>
+</div>
+
+<div id="editModal" class="modal-backdrop">
+  <div class="modal">
+    <h3 style="margin-bottom: 1rem;">Редактирование проекта руководителем</h3>
+    <input type="hidden" id="editProjectId">
+    <div class="form-group">
+      <label>Тема проекта (можно скорректировать формулировку)</label>
+      <input type="text" id="modalTopic">
+    </div>
+    <div class="form-group">
+      <label>Паспорт проекта (цель, задачи)</label>
+      <textarea id="modalPassport"></textarea>
+    </div>
+    <div class="form-group">
+      <label>Продукт проекта</label>
+      <textarea id="modalProduct"></textarea>
+    </div>
+    <div class="form-group">
+      <label>Комментарий / замечание руководителя</label>
+      <input type="text" id="modalComment" placeholder="Например: Тема утверждена с правкой формулировки">
+    </div>
+    <div style="display: flex; gap: 0.6rem; justify-content: flex-end; margin-top: 1rem;">
+      <button onclick="closeEditModal()">Отмена</button>
+      <button class="btn-primary" onclick="saveSupervisorEdits()">Сохранить изменения</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ==========================================
+  // ВСТАВЬ СВОИ КЛЮЧИ ИЗ SUPABASE В ЭТИ ДВЕ СТРОКИ:
+  const SUPABASE_URL = "https://xlehrnvzkolwutguqsxk.supabase.co";
+  const SUPABASE_KEY = "sb_publishable_PL39Ag8_300-xsscWk6mJg_qMq3bXhm";
+  // ==========================================
+
+  // currentUserRole хранит роль вошедшего пользователя: student, teacher или admin.
+  // null означает, что пользователь ещё не вошёл.
+  let currentUserRole = null;
+
+  // currentUser хранит данные вошедшего пользователя из Supabase.
+  let currentUser = null;
+  const statusBadge = document.getElementById("dbStatusBadge");
+  let db = null;
+  let isCloudConfigured = false;
+
+  try {
+    if (SUPABASE_URL.startsWith("http") && SUPABASE_KEY.length > 20 && window.supabase) {
+      db = window.supabase.createClient(SUPABASE_URL.trim(), SUPABASE_KEY.trim());
+      isCloudConfigured = true;
+      statusBadge.textContent = "🟢 Облачная база подключена";
+      statusBadge.classList.add("online");
+    } else if (!window.supabase) {
+      statusBadge.textContent = "🔴 Ошибка загрузки библиотеки Supabase (проверьте интернет)";
+    } else {
+      statusBadge.textContent = "🟡 Локальный режим (вставьте ключи Supabase)";
+    }
+  } catch (err) {
+    statusBadge.textContent = "🔴 Ошибка инициализации: " + err.message;
+  }
+
+  let projects = [];
+  let timerConfig = {
+    title: "Этап 1: Подача и утверждение паспортов проектов",
+    deadline: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString().slice(0, 16)
+  };
+  let currentFilter = "all";
+
+  async function loadFromCloud() {
+    if (isCloudConfigured) {
+      // getSession() проверяет, есть ли у пользователя сохранённая авторизация.
+      // Если сессии нет, не читаем проекты из облачной базы.
+      const { data: sessionData } = await db.auth.getSession();
+      if (!sessionData.session) {
+        projects = [];
+        renderProjects();
+        return;
+      }
+      const { data: projData, error: projErr } = await db
+        .from("projects")
+        .select("*")
+        .order("id", { ascending: false });
+
+      if (projErr) {
+        alert("Ошибка чтения таблицы projects: " + projErr.message);
+      } else if (projData) {
+        projects = projData;
+      }
+
+      const { data: timerData } = await db
+        .from("timer_settings")
+        .select("*")
+        .eq("id", 1)
+        .single();
+
+      if (timerData) {
+        timerConfig = { title: timerData.title, deadline: timerData.deadline };
+      }
+    } else {
+      projects = JSON.parse(localStorage.getItem("school_projects")) || [{
+        id: 1,
+        student: "Поскребышев Александр Иванович",
+        grade: "10В",
+        supervisor: "Пухарева Елена Александровна",
+        topic: "Оптимизация процесса написания и согласования индивидуальных проектов старшеклассников",
+        passport: "Цель: создать и внедрить веб-сайт для автоматизации подачи, проверки и контроля сроков сдачи паспортов и продуктов проектов.",
+        product: "Веб-сайт с личным кабинетом ученика, панелью руководителя и таймером дедлайнов.",
+        status: "approved",
+        comment: "Демонстрационная запись."
+      }];
+      const savedTimer = JSON.parse(localStorage.getItem("school_timer"));
+      if (savedTimer) timerConfig = savedTimer;
+    }
+
+    updateTimerDisplay();
+    renderProjects();
+  }
+
+  function switchRole(role) {
+    // Только учитель или администратор может открыть панель руководителя.
+    if (role === "supervisor" && !["teacher", "admin"].includes(currentUserRole)) {
+      alert("Панель руководителя доступна только преподавателям.");
+      return;
+    }
+    document.getElementById("studentView").classList.toggle("hidden", role !== "student");
+    document.getElementById("supervisorView").classList.toggle("hidden", role !== "supervisor");
+    document.getElementById("btnRoleStudent").classList.toggle("active", role === "student");
+    document.getElementById("btnRoleSupervisor").classList.toggle("active", role === "supervisor");
+    if (role === "supervisor") {
+      document.getElementById("editStageTitle").value = timerConfig.title;
+      document.getElementById("editStageDeadline").value = timerConfig.deadline;
+    }
+    renderProjects();
+  }
+
+  function requestSupervisorAccess() {
+    // Пароль больше не хранится в HTML. Доступ определяется ролью аккаунта.
+    switchRole("supervisor");
+  }
+
+  async function submitProject(e) {
+    e.preventDefault();
+    const btn = document.getElementById("submitBtn");
+    btn.disabled = true;
+    btn.textContent = "Отправка в базу...";
+
+    const newProj = {
+      student: document.getElementById("studentName").value.trim(),
+      grade: document.getElementById("studentClass").value,
+      supervisor: document.getElementById("supervisorName").value.trim(),
+      topic: document.getElementById("projectTopic").value.trim(),
+      passport: document.getElementById("projectPassport").value.trim(),
+      product: document.getElementById("projectProduct").value.trim() || "Продукт в разработке",
+      status: "pending",
+      comment: ""
+    };
+
+    if (isCloudConfigured) {
+      const { error } = await db.from("projects").insert([newProj]);
+      if (error) {
+        alert("Ошибка сохранения в базу: " + error.message);
+      } else {
+        await loadFromCloud();
+        e.target.reset();
+        alert("Проект успешно сохранён в облачной базе и отправлен руководителю!");
+      }
+    } else {
+      newProj.id = Date.now();
+      projects.unshift(newProj);
+      localStorage.setItem("school_projects", JSON.stringify(projects));
+      renderProjects();
+      e.target.reset();
+      alert("Сохранено локально!");
+    }
+
+    btn.disabled = false;
+    btn.textContent = "Отправить на проверку руководителю";
+  }
+
+  function filterProjects(filter, btn) {
+    currentFilter = filter;
+    document.querySelectorAll(".filter-btns button").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    renderProjects();
+  }
+
+  function renderProjects() {
+    const studentContainer = document.getElementById("studentProjectsList");
+    const supervisorContainer = document.getElementById("supervisorProjectsList");
+    studentContainer.innerHTML = "";
+    supervisorContainer.innerHTML = "";
+
+    const filtered = projects.filter(p => {
+      if (currentFilter === "10") return p.grade.startsWith("10");
+      if (currentFilter === "11") return p.grade.startsWith("11");
+      if (currentFilter === "approved") return p.status === "approved";
+      return true;
+    });
+
+    if (filtered.length === 0) {
+      studentContainer.innerHTML = '<p style="color: var(--muted);">Пока нет проектов в этой категории.</p>';
+    }
+
+    filtered.forEach(p => {
+      const badgeMap = {
+        pending: '<span class="badge badge-pending">На проверке у руководителя</span>',
+        approved: '<span class="badge badge-approved">Одобрено руководителем</span>',
+        rework: '<span class="badge badge-rework">Требует доработки</span>'
+      };
+
+      const sDiv = document.createElement("div");
+      sDiv.className = "project-item";
+      sDiv.innerHTML = `
+        <div class="project-header">
+          <div>
+            <strong>${p.topic}</strong>
+            <div class="project-meta">Ученик: <b>${p.student}</b> (${p.grade}) • Руководитель: ${p.supervisor}</div>
+          </div>
+          ${badgeMap[p.status] || badgeMap.pending}
+        </div>
+        <div class="project-details">
+          <p><b>Паспорт:</b> ${p.passport}</p>
+          <p><b>Продукт:</b> ${p.product}</p>
+          ${p.comment ? `<p style="color: var(--primary); margin-top: 0.4rem;"><b>Комментарий руководителя:</b> ${p.comment}</p>` : ""}
+        </div>
+      `;
+      studentContainer.appendChild(sDiv);
+    });
+
+    projects.forEach(p => {
+      const badgeMap = {
+        pending: '<span class="badge badge-pending">На проверке</span>',
+        approved: '<span class="badge badge-approved">Одобрено</span>',
+        rework: '<span class="badge badge-rework">На доработке</span>'
+      };
+
+      const dDiv = document.createElement("div");
+      dDiv.className = "project-item";
+      dDiv.innerHTML = `
+        <div class="project-header">
+          <div>
+            <strong>${p.topic}</strong>
+            <div class="project-meta">Ученик: <b>${p.student}</b> (${p.grade}) • Руководитель: ${p.supervisor}</div>
+          </div>
+          ${badgeMap[p.status] || badgeMap.pending}
+        </div>
+        <div class="project-details">
+          <p><b>Паспорт:</b> ${p.passport}</p>
+          <p><b>Продукт:</b> ${p.product}</p>
+          ${p.comment ? `<p style="color: var(--primary);"><b>Комментарий:</b> ${p.comment}</p>` : ""}
+        </div>
+        <div class="admin-actions">
+          <button class="btn-success btn-sm" onclick="setStatus(${p.id}, 'approved')">✓ Одобрить</button>
+          <button class="btn-primary btn-sm" onclick="openEditModal(${p.id})">✎ Исправить тему / паспорт</button>
+          <button class="btn-warning btn-sm" onclick="setStatus(${p.id}, 'rework')">↺ На доработку</button>
+          <button class="btn-danger btn-sm" onclick="deleteProject(${p.id})">✕ Удалить</button>
+        </div>
+      `;
+      supervisorContainer.appendChild(dDiv);
+    });
+  }
+
+  async function setStatus(id, status) {
+    if (isCloudConfigured) {
+      await db.from("projects").update({ status }).eq("id", id);
+      await loadFromCloud();
+    } else {
+      const proj = projects.find(p => p.id === id);
+      if (proj) proj.status = status;
+      localStorage.setItem("school_projects", JSON.stringify(projects));
+      renderProjects();
+    }
+  }
+
+  async function deleteProject(id) {
+    if (!confirm("Удалить этот проект из базы?")) return;
+    if (isCloudConfigured) {
+      await db.from("projects").delete().eq("id", id);
+      await loadFromCloud();
+    } else {
+      projects = projects.filter(p => p.id !== id);
+      localStorage.setItem("school_projects", JSON.stringify(projects));
+      renderProjects();
+    }
+  }
+
+  function openEditModal(id) {
+    const proj = projects.find(p => p.id === id);
+    if (!proj) return;
+    document.getElementById("editProjectId").value = proj.id;
+    document.getElementById("modalTopic").value = proj.topic;
+    document.getElementById("modalPassport").value = proj.passport;
+    document.getElementById("modalProduct").value = proj.product;
+    document.getElementById("modalComment").value = proj.comment || "";
+    document.getElementById("editModal").classList.add("open");
+  }
+
+  function closeEditModal() {
+    document.getElementById("editModal").classList.remove("open");
+  }
+
+  async function saveSupervisorEdits() {
+    const id = Number(document.getElementById("editProjectId").value);
+    const updatedFields = {
+      topic: document.getElementById("modalTopic").value.trim(),
+      passport: document.getElementById("modalPassport").value.trim(),
+      product: document.getElementById("modalProduct").value.trim(),
+      comment: document.getElementById("modalComment").value.trim()
+    };
+
+    if (isCloudConfigured) {
+      await db.from("projects").update(updatedFields).eq("id", id);
+      await loadFromCloud();
+    } else {
+      const proj = projects.find(p => p.id === id);
+      if (proj) Object.assign(proj, updatedFields);
+      localStorage.setItem("school_projects", JSON.stringify(projects));
+      renderProjects();
+    }
+    closeEditModal();
+  }
+
+  async function saveTimerSettings() {
+    timerConfig.title = document.getElementById("editStageTitle").value;
+    timerConfig.deadline = document.getElementById("editStageDeadline").value;
+
+    if (isCloudConfigured) {
+      await db.from("timer_settings").update(timerConfig).eq("id", 1);
+    } else {
+      localStorage.setItem("school_timer", JSON.stringify(timerConfig));
+    }
+    updateTimerDisplay();
+    alert("Настройки этапа и таймера обновлены для всех учеников!");
+  }
+
+  function updateTimerDisplay() {
+    document.getElementById("stageTitleDisplay").textContent = timerConfig.title;
+    const target = new Date(timerConfig.deadline).getTime();
+    const now = Date.now();
+    const diff = target - now;
+
+    if (diff <= 0) {
+      document.getElementById("stageDeadlineText").textContent = "Срок сдачи этапа истёк!";
+      ["tDays", "tHours", "tMinutes", "tSeconds"].forEach(id => document.getElementById(id).textContent = "00");
+      return;
+    }
+
+    document.getElementById("stageDeadlineText").textContent = "До окончания приёма работ осталось:";
+    const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+    const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
+    const minutes = Math.floor((diff / 1000 / 60) % 60);
+    const seconds = Math.floor((diff / 1000) % 60);
+
+    document.getElementById("tDays").textContent = String(days).padStart(2, "0");
+    document.getElementById("tHours").textContent = String(hours).padStart(2, "0");
+    document.getElementById("tMinutes").textContent = String(minutes).padStart(2, "0");
+    document.getElementById("tSeconds").textContent = String(seconds).padStart(2, "0");
+  }
+
+  setInterval(updateTimerDisplay, 1000);
+  updateTimerDisplay();
+</script>
+
+<!-- Авторизация участников: вход по логину, без самостоятельной регистрации -->
+<script>
+(() => {
+  "use strict"; // Строгий режим JavaScript помогает находить некоторые ошибки.
+
+  // authClient — клиент Supabase, созданный в основном коде сайта в переменной db.
+  const authClient = db;
+
+  // getElementById находит элемент страницы по его уникальному id.
+  const loginForm = document.getElementById("auth-login-form");
+  const accountBox = document.getElementById("auth-account");
+  const teacherTools = document.getElementById("auth-teacher-tools");
+  const portalContainer = document.getElementById("portalContainer");
+  const roleSwitch = document.getElementById("roleSwitch");
+  const teacherButton = document.getElementById("btnRoleSupervisor");
+  const message = document.getElementById("auth-message");
+  const usersList = document.getElementById("auth-users-list");
+
+  // Если библиотека или подключение не создались, показываем понятное сообщение.
+  if (!authClient) {
+    message.textContent = "Supabase не подключён. Проверьте URL и публичный ключ.";
+    message.className = "error";
+    return; // return завершает работу этого блока скрипта.
+  }
+
+  // Показывает сообщение под формой. type может быть error или success.
+  function showMessage(text, type = "") {
+    message.textContent = text; // textContent вставляет обычный текст, не HTML.
+    message.className = type;   // className задаёт CSS-класс для цвета сообщения.
+  }
+
+  // Превращает логин в служебный адрес для Supabase Auth.
+  // Участник этот адрес не видит и не вводит; он входит по обычному логину.
+  function usernameToInternalEmail(username) {
+    const normalized = username.trim().toLowerCase();
+    return normalized + "@login.school-project.local";
+  }
+
+  // Проверяет формат логина: латинские буквы, цифры, точка, дефис или подчёркивание.
+  function isValidUsername(username) {
+    return /^[a-zA-Z0-9._-]{3,30}$/.test(username);
+  }
+
+  // Временно отключает кнопку, чтобы форму нельзя было отправить несколько раз.
+  function setFormBusy(form, busy) {
+    const button = form.querySelector('button[type="submit"]');
+    button.disabled = busy;
+  }
+
+  // Отображает состояние аккаунта и открывает портал после входа.
+  function renderUser(session) {
+    const user = session?.user || null; // ?. безопасно обращается к user, если session существует.
+    currentUser = user;
+    currentUserRole = user?.app_metadata?.role || null; // роль хранится в защищённых app_metadata.
+    document.getElementById("auth-panel").classList.toggle("is-authenticated", Boolean(user));
+
+    loginForm.hidden = Boolean(user); // Boolean(user) становится true, если пользователь вошёл.
+    accountBox.hidden = !user;         // !user означает «пользователя нет».
+    portalContainer.classList.toggle("hidden", !user);
+    roleSwitch.classList.toggle("hidden", !user);
+
+    const displayName = user?.user_metadata?.display_name || user?.user_metadata?.username || "Участник";
+    document.getElementById("auth-user-display").textContent = displayName;
+    document.getElementById("auth-user-role").textContent =
+      currentUserRole === "admin" ? "Роль: администратор" :
+      currentUserRole === "teacher" ? "Роль: преподаватель" : "Роль: ученик";
+
+    const canManage = ["teacher", "admin"].includes(currentUserRole);
+    teacherTools.hidden = !canManage;
+    teacherButton.classList.toggle("hidden", !canManage);
+
+    if (user) {
+      switchRole("student"); // После входа открываем обычный кабинет.
+      loadFromCloud();      // Загружаем проекты только после входа.
+      if (canManage) loadUsers();
+    } else {
+      currentUserRole = null;
+      currentUser = null;
+      projects = [];
+      renderProjects();
+      switchRole("student");
+      usersList.textContent = "";
+    }
+  }
+
+  // Вход: логин преобразуется в служебный email и передаётся Supabase Auth.
+  loginForm.addEventListener("submit", async (event) => {
+    event.preventDefault(); // Не даём браузеру перезагрузить страницу при отправке формы.
+
+    const username = document.getElementById("auth-login-username").value.trim();
+    const password = document.getElementById("auth-login-password").value;
+
+    if (!isValidUsername(username)) {
+      showMessage("Логин: от 3 до 30 символов — латинские буквы, цифры, . _ -", "error");
+      return;
+    }
+
+    setFormBusy(loginForm, true);
+    showMessage("");
+
+    // signInWithPassword проверяет логин/пароль в Supabase, а не в коде страницы.
+    const { data, error } = await authClient.auth.signInWithPassword({
+      email: usernameToInternalEmail(username),
+      password: password
+    });
+
+    setFormBusy(loginForm, false);
+
+    if (error) {
+      showMessage("Не удалось войти. Проверьте логин и пароль.", "error");
+      return;
+    }
+
+    renderUser(data.session);
+    showMessage("Вход выполнен.", "success");
+  });
+
+  // Запрос списка аккаунтов к защищённой Edge Function Supabase.
+  async function loadUsers() {
+    usersList.textContent = "Загрузка аккаунтов...";
+    const { data, error } = await authClient.functions.invoke("manage-users", {
+      body: { action: "list" }
+    });
+
+    if (error) {
+      usersList.textContent = "Не удалось загрузить список. Проверьте Edge Function manage-users.";
+      return;
+    }
+
+    usersList.textContent = "";
+    (data.users || []).forEach((account) => {
+      const row = document.createElement("div");
+      row.className = "auth-user-row";
+      // Создаём текстовые элементы, чтобы данные аккаунта не выполнялись как HTML.
+      row.textContent = `${account.display_name || account.username} — логин: ${account.username} — роль: ${account.role}`;
+      usersList.appendChild(row);
+    });
+  }
+
+  // Создание аккаунта преподавателем. Самостоятельной регистрации на сайте нет.
+  document.getElementById("auth-create-user-form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const displayName = document.getElementById("auth-new-display-name").value.trim();
+    const username = document.getElementById("auth-new-username").value.trim().toLowerCase();
+    const password = document.getElementById("auth-new-password").value;
+
+    if (!isValidUsername(username)) {
+      showMessage("Логин должен содержать 3–30 символов: латинские буквы, цифры, . _ -", "error");
+      return;
+    }
+    if (password.length < 8) {
+      showMessage("Временный пароль должен быть не короче 8 символов.", "error");
+      return;
+    }
+
+    setFormBusy(form, true);
+    showMessage("");
+
+    // Edge Function проверяет роль преподавателя и создаёт аккаунт через Admin API.
+    const { data, error } = await authClient.functions.invoke("manage-users", {
+      body: { action: "create", username, password, display_name: displayName, role: "student" }
+    });
+
+    setFormBusy(form, false);
+
+    if (error || data?.error) {
+      showMessage(data?.error || "Не удалось создать аккаунт. Проверьте настройки функции.", "error");
+      return;
+    }
+
+    form.reset();
+    showMessage(`Аккаунт создан. Логин: ${username}. Передайте ученику логин и пароль.`, "success");
+    await loadUsers();
+  });
+
+  document.getElementById("auth-refresh-users").addEventListener("click", loadUsers);
+
+  // Выход из аккаунта завершает Supabase-сессию.
+  document.getElementById("auth-logout").addEventListener("click", async () => {
+    const { error } = await authClient.auth.signOut();
+    if (error) {
+      showMessage("Не удалось выйти: " + error.message, "error");
+      return;
+    }
+    renderUser(null);
+    showMessage("Вы вышли из аккаунта.", "success");
+  });
+
+  // Проверяем сохранённую сессию при открытии или обновлении сайта.
+  authClient.auth.getSession().then(({ data, error }) => {
+    if (error) {
+      showMessage("Не удалось проверить сессию. Попробуйте войти снова.", "error");
+      return;
+    }
+    renderUser(data.session);
+  });
+
+  // Если вход/выход изменился в другой вкладке, обновляем интерфейс.
+  authClient.auth.onAuthStateChange((_event, session) => {
+    renderUser(session);
+  });
+})();
+</script>
+</body>
+</html>

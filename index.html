@@ -894,26 +894,6 @@
     showMessage("Аккаунт ученика удалён.", "success");
     await loadUsers();
   }
-    usersList.textContent = "Загрузка аккаунтов...";
-    const { data, error } = await authClient.functions.invoke("manage-users", {
-      body: { action: "list" }
-    });
-
-    if (error) {
-      usersList.textContent = "Не удалось загрузить список. Проверьте Edge Function manage-users.";
-      return;
-    }
-
-    usersList.textContent = "";
-    (data.users || []).forEach((account) => {
-      const row = document.createElement("div");
-      row.className = "auth-user-row";
-      // Создаём текстовые элементы, чтобы данные аккаунта не выполнялись как HTML.
-      row.textContent = `${account.display_name || account.username} — логин: ${account.username} — роль: ${account.role}`;
-      usersList.appendChild(row);
-    });
-  }
-
   // Создание аккаунта преподавателем. Самостоятельной регистрации на сайте нет.
   document.getElementById("auth-create-user-form").addEventListener("submit", async (event) => {
     event.preventDefault();

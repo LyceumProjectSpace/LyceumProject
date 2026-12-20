@@ -823,77 +823,7 @@
   // Запрос списка аккаунтов к защищённой Edge Function Supabase.
     // Загружаем список аккаунтов.
   async function loadUsers() {
-    usersList.textContent = "Загрузка аккаунтов...";
-
-    const { data, error } = await authClient.functions.invoke(
-      "manage-users", {
-        body: { action: "list" }
-      }
-    );
-
-    if (error || data?.error) {
-      usersList.textContent = "Не удалось загрузить список.";
-      return;
-    }
-
-    usersList.textContent = "";
-
-    (data.users || []).forEach((account) => {
-      const row = document.createElement("div");
-      row.className = "auth-user-row";
-
-      const info = document.createElement("p");
-
-      info.textContent =
-        `${account.display_name || account.username} — ` +
-        `логин: ${account.username} — роль: ${account.role}`;
-
-      row.appendChild(info);
-
-      // Кнопка появляется только у аккаунтов учеников.
-      if (account.role === "student") {
-        const deleteBtn = document.createElement("button");
-
-        deleteBtn.type = "button";
-        deleteBtn.textContent = "Удалить аккаунт";
-        deleteBtn.style.background = "#dc2626";
-
-        deleteBtn.addEventListener("click", async () => {
-          await deleteStudentAccount(account);
-        });
-
-        row.appendChild(deleteBtn);
-      }
-
-      usersList.appendChild(row);
-    });
-  }
-
-  // Удаляем аккаунт выбранного ученика.
-  async function deleteStudentAccount(account) {
-    const confirmed = confirm(
-      `Удалить аккаунт ученика ${account.display_name || account.username}?`
-    );
-
-    if (!confirmed) return;
-
-    const { data, error } = await authClient.functions.invoke(
-      "manage-users", {
-        body: {
-          action: "delete",
-          username: account.username
-        }
-      }
-    );
-
-    if (error || data?.error || !data?.deleted) {
-      showMessage("Не удалось удалить аккаунт.", "error");
-      return;
-    }
-
-    showMessage("Аккаунт ученика удалён.", "success");
-    await loadUsers();
-  }
+    
   // Создание аккаунта преподавателем. Самостоятельной регистрации на сайте нет.
   document.getElementById("auth-create-user-form").addEventListener("submit", async (event) => {
     event.preventDefault();
